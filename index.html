@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>商品查询工具</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #faf9f7;
+  --surface: #ffffff;
+  --border: #e8e4de;
+  --border-soft: #f0ede8;
+  --text: #1a1917;
+  --text-muted: #6b6560;
+  --text-hint: #a09890;
+  --a-br: #c97a4e;
+  --a-br-bg: #fdf1eb;
+  --a-mk: #4e74c9;
+  --a-mk-bg: #ebf0fd;
+  --danger: #c94e4e;
+  --danger-bg: #fdf0f0;
+  --radius: 12px;
+  --radius-sm: 8px;
+  --shadow-md: 0 4px 16px rgba(0,0,0,0.09);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'DM Sans', 'Noto Sans JP', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 24px; position: sticky; top: 0; z-index: 100; }
+.header-inner { max-width: 1280px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; height: 52px; }
+.logo { font-size: 15px; font-weight: 600; letter-spacing: -.3px; }
+.logo em { font-style: normal; color: var(--text-muted); font-weight: 400; margin-left: 6px; font-size: 13px; }
+.hdr-right { display: flex; align-items: center; gap: 8px; }
+.hbtn { display: flex; align-items: center; gap: 5px; padding: 5px 12px; height: 32px; border-radius: 7px; font-size: 12.5px; font-weight: 500; cursor: pointer; font-family: inherit; transition: all .15s; border: 1px solid var(--border); background: transparent; color: var(--text-muted); }
+.hbtn:hover { background: var(--bg); color: var(--text); }
+.tabs-wrap { max-width: 1280px; margin: 0 auto; padding: 20px 24px 0; }
+.tabs { display: flex; gap: 3px; border-bottom: 1px solid var(--border); }
+.tab { padding: 9px 20px; border-radius: var(--radius-sm) var(--radius-sm) 0 0; font-size: 13.5px; font-weight: 500; cursor: pointer; background: transparent; color: var(--text-muted); font-family: inherit; transition: all .15s; border: 1px solid transparent; border-bottom: none; position: relative; bottom: -1px; }
+.tab:hover { color: var(--text); background: rgba(255,255,255,.7); }
+.tab.active { background: var(--surface); border-color: var(--border); color: var(--text); z-index: 1; }
+.tab.active::after { content: ''; position: absolute; bottom: -1px; left: 0; right: 0; height: 2px; background: var(--surface); }
+.tab-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 7px; vertical-align: middle; }
+.tab-count { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; border-radius: 9px; font-size: 11px; padding: 0 5px; margin-left: 7px; background: var(--bg); color: var(--text-muted); vertical-align: middle; }
+.main { max-width: 1280px; margin: 0 auto; padding: 0 24px 64px; }
+.panel { display: none; background: var(--surface); border: 1px solid var(--border); border-top: none; border-radius: 0 0 var(--radius) var(--radius); padding: 20px; }
+.panel.active { display: block; }
+.worker-bar { display: flex; align-items: center; gap: 8px; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 8px 12px; margin-bottom: 16px; font-size: 12.5px; color: var(--text-muted); }
+.worker-bar input { flex: 1; border: none; background: transparent; font-size: 12.5px; outline: none; color: var(--text); font-family: 'Courier New', monospace; }
+.worker-bar input::placeholder { color: var(--text-hint); }
+.worker-status { width: 8px; height: 8px; border-radius: 50%; background: var(--text-hint); flex-shrink: 0; transition: background .3s; }
+.worker-status.ok { background: #65b87a; }
+.worker-status.err { background: var(--danger); }
+.search-bar { display: flex; gap: 8px; align-items: center; margin-bottom: 18px; flex-wrap: wrap; }
+.input-wrap { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 180px; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 0 12px; transition: border-color .15s; }
+.input-wrap:focus-within { border-color: #bbb; }
+.input-wrap input { border: none; background: transparent; font-size: 13.5px; color: var(--text); width: 100%; height: 38px; outline: none; font-family: inherit; }
+.input-wrap input::placeholder { color: var(--text-hint); }
+.btn { display: inline-flex; align-items: center; gap: 6px; padding: 0 14px; height: 38px; border-radius: var(--radius-sm); font-size: 13.5px; font-weight: 500; border: none; cursor: pointer; font-family: inherit; transition: all .15s; white-space: nowrap; }
+.btn:active { transform: scale(.97); }
+.btn:disabled { opacity: .45; cursor: not-allowed; pointer-events: none; }
+.btn-solid { color: white; }
+.btn-solid:hover { filter: brightness(1.08); }
+.btn-outline { background: transparent; border: 1px solid currentColor; }
+.btn-outline:hover { opacity: .8; }
+.btn-ghost { background: transparent; color: var(--text-muted); border: 1px solid var(--border); }
+.btn-ghost:hover { border-color: var(--text-hint); color: var(--text); background: var(--bg); }
+.items-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; }
+.item-card { border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; background: var(--surface); transition: box-shadow .2s; }
+.item-card:hover { box-shadow: var(--shadow-md); }
+.item-main { display: flex; gap: 12px; padding: 14px; align-items: flex-start; }
+.item-thumb { width: 80px; height: 80px; border-radius: var(--radius-sm); object-fit: cover; background: var(--bg); flex-shrink: 0; border: 1px solid var(--border-soft); cursor: pointer; transition: transform .15s; }
+.item-thumb:hover { transform: scale(1.04); }
+.item-thumb-ph { width: 80px; height: 80px; border-radius: var(--radius-sm); background: var(--bg); border: 1px solid var(--border-soft); display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: var(--text-hint); font-size: 26px; }
+.item-info { flex: 1; min-width: 0; }
+.item-title { font-size: 12.5px; font-weight: 500; line-height: 1.55; color: var(--text); margin-bottom: 7px; }
+.item-code { display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; font-weight: 600; padding: 3px 8px; border-radius: 5px; cursor: pointer; transition: filter .15s; border: none; font-family: 'Courier New', monospace; letter-spacing: .3px; }
+.item-code:hover { filter: brightness(.91); }
+.item-price { font-size: 12px; color: var(--text-muted); margin-top: 5px; }
+.item-status { font-size: 11px; margin-top: 4px; }
+.item-actions { display: flex; flex-direction: column; gap: 3px; flex-shrink: 0; align-items: center; }
+.icon-btn { width: 32px; height: 32px; border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; border: none; cursor: pointer; transition: all .15s; background: transparent; }
+.icon-btn:active { transform: scale(.91); }
+.icon-btn-del { color: var(--text-hint); }
+.icon-btn-del:hover { background: var(--danger-bg); color: var(--danger); }
+.icon-btn-retry { color: var(--text-hint); }
+.icon-btn-retry:hover { background: var(--bg); color: var(--text); }
+.item-expand { border-top: 1px solid var(--border-soft); }
+.expand-btn { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--text-muted); background: none; border: none; cursor: pointer; padding: 8px 14px; font-family: inherit; width: 100%; transition: color .15s; }
+.expand-btn:hover { color: var(--text); }
+.expand-btn svg { transition: transform .2s; margin-left: auto; flex-shrink: 0; }
+.expand-btn.open svg { transform: rotate(180deg); }
+.item-images { display: none; padding: 4px 14px 14px; flex-wrap: wrap; gap: 8px; }
+.item-images.open { display: flex; }
+.item-images img { width: 74px; height: 74px; object-fit: cover; border-radius: var(--radius-sm); border: 1px solid var(--border-soft); cursor: pointer; transition: transform .15s; }
+.item-images img:hover { transform: scale(1.06); }
+.card-loading { border: 1px dashed var(--border); border-radius: var(--radius); padding: 18px 16px; display: flex; align-items: center; gap: 10px; color: var(--text-muted); font-size: 13px; }
+.spinner { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--border); border-top-color: var(--spin-c, #888); animation: spin .7s linear infinite; flex-shrink: 0; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.empty { text-align: center; padding: 56px 20px; color: var(--text-muted); grid-column: 1/-1; }
+.empty .ico { font-size: 32px; margin-bottom: 12px; }
+.empty p { font-size: 13.5px; line-height: 1.75; }
+.lightbox { display: none; position: fixed; inset: 0; background: rgba(10,8,6,.82); z-index: 2000; align-items: center; justify-content: center; }
+.lightbox.open { display: flex; }
+.lightbox img { max-width: 88vw; max-height: 88vh; border-radius: var(--radius); object-fit: contain; }
+.lb-close { position: absolute; top: 14px; right: 18px; color: white; background: rgba(255,255,255,.15); border: none; border-radius: 50%; width: 36px; height: 36px; font-size: 17px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.lb-close:hover { background: rgba(255,255,255,.25); }
+.toast { position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%) translateY(8px); background: var(--text); color: white; padding: 9px 18px; border-radius: 100px; font-size: 13px; font-weight: 500; opacity: 0; transition: all .22s; pointer-events: none; z-index: 9999; white-space: nowrap; }
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+@media (max-width: 640px) {
+  .items-grid { grid-template-columns: 1fr; }
+  .main, .tabs-wrap { padding-left: 14px; padding-right: 14px; }
+  header { padding: 0 14px; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="logo">商品查询<em>Product Lookup</em></div>
+    <div class="hdr-right">
+      <button class="hbtn" onclick="shareList()">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+        分享列表
+      </button>
+    </div>
+  </div>
+</header>
+
+<div class="tabs-wrap">
+  <div class="tabs">
+    <button class="tab" id="tab-branshes" onclick="switchTab('branshes')">
+      <span class="tab-dot" style="background:var(--a-br)"></span>Branshes
+      <span class="tab-count" id="cnt-branshes">0</span>
+    </button>
+    <button class="tab" id="tab-markeys" onclick="switchTab('markeys')">
+      <span class="tab-dot" style="background:var(--a-mk)"></span>Markeys
+      <span class="tab-count" id="cnt-markeys">0</span>
+    </button>
+  </div>
+</div>
+
+<div class="main">
+
+  <!-- Branshes -->
+  <div class="panel" id="panel-branshes">
+    <div class="worker-bar">
+      <div class="worker-status" id="ws-branshes"></div>
+      <span style="flex-shrink:0;color:var(--text-hint)">Worker URL:</span>
+      <input type="text" id="worker-url" placeholder="https://your-worker.your-name.workers.dev" oninput="saveWorkerUrl(this.value)" onblur="checkWorker()">
+      <button class="hbtn" onclick="checkWorker()" style="flex-shrink:0">检测</button>
+    </div>
+    <div class="search-bar">
+      <div class="input-wrap">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--text-hint)" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" id="in-branshes" placeholder="输入货号，如 11-6105-364（支持逗号批量）" onkeydown="if(event.key==='Enter')addItem('branshes')">
+      </div>
+      <button class="btn btn-outline" style="color:var(--a-br);border-color:var(--a-br)" onclick="addItem('branshes')">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        添加商品
+      </button>
+      <button class="btn btn-solid" style="background:var(--a-br)" onclick="queryAll('branshes')">查询</button>
+      <button class="btn btn-ghost" onclick="clearAll('branshes')">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/></svg>
+        清空
+      </button>
+    </div>
+    <div class="items-grid" id="grid-branshes"></div>
+  </div>
+
+  <!-- Markeys -->
+  <div class="panel" id="panel-markeys">
+    <div class="search-bar">
+      <div class="input-wrap">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--text-hint)" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" id="in-markeys" placeholder="输入货号（支持逗号批量）" onkeydown="if(event.key==='Enter')addItem('markeys')">
+      </div>
+      <button class="btn btn-outline" style="color:var(--a-mk);border-color:var(--a-mk)" onclick="addItem('markeys')">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        添加商品
+      </button>
+      <button class="btn btn-solid" style="background:var(--a-mk)" onclick="queryAll('markeys')">查询</button>
+      <button class="btn btn-ghost" onclick="clearAll('markeys')">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/></svg>
+        清空
+      </button>
+    </div>
+    <div class="items-grid" id="grid-markeys"></div>
+  </div>
+
+</div>
+
+<div class="lightbox" id="lightbox" onclick="closeLb()">
+  <button class="lb-close" onclick="closeLb()">✕</button>
+  <img id="lb-img" src="" alt="" onclick="event.stopPropagation()">
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ─── CONFIG ──────────────────────────────────────────────── */
+const SITES = {
+  branshes: {
+    color: '#c97a4e', colorBg: '#fdf1eb',
+    searchUrl:  function(c){ return 'https://www.branshes.com/shop/goods/search.aspx?keyword=' + encodeURIComponent(c); },
+    fallbackUrl: function(c){ return 'https://www.branshes.com/shop/goods/search.aspx?keyword=' + encodeURIComponent(c); },
+  },
+  markeys: {
+    color: '#4e74c9', colorBg: '#ebf0fd',
+    searchUrl:  function(c){ return 'https://markeys-online.jp/search?q=' + encodeURIComponent(c) + '&type=product'; },
+    fallbackUrl: function(c){ return 'https://markeys-online.jp/search?q=' + encodeURIComponent(c); },
+  },
+};
+
+/* ─── WORKER ──────────────────────────────────────────────── */
+var workerUrl = localStorage.getItem('workerUrl') || '';
+
+function saveWorkerUrl(v) {
+  workerUrl = v.trim().replace(/\/$/, '');
+  localStorage.setItem('workerUrl', workerUrl);
+}
+
+function getWorkerUrl() {
+  var el = document.getElementById('worker-url');
+  if (el) saveWorkerUrl(el.value);
+  return workerUrl;
+}
+
+async function checkWorker() {
+  var url = getWorkerUrl();
+  var dot = document.getElementById('ws-branshes');
+  if (!url) { if (dot) dot.className = 'worker-status'; return false; }
+  try {
+    var res = await fetch(url + '/health');
+    var ok = res.ok;
+    if (dot) dot.className = 'worker-status ' + (ok ? 'ok' : 'err');
+    toast(ok ? 'Worker 连接正常 ✓' : 'Worker 返回错误: ' + res.status);
+    return ok;
+  } catch(e) {
+    if (dot) dot.className = 'worker-status err';
+    toast('Worker 无法连接: ' + e.message);
+    return false;
+  }
+}
+
+async function fetchViaWorker(targetUrl) {
+  var base = getWorkerUrl();
+  if (!base) throw new Error('请先填写 Worker URL（页面顶部输入框）');
+  var proxyUrl = base + '/proxy?url=' + encodeURIComponent(targetUrl);
+  var ctrl = new AbortController();
+  var tid = setTimeout(function(){ ctrl.abort(); }, 20000);
+  try {
+    var res = await fetch(proxyUrl, { signal: ctrl.signal });
+    clearTimeout(tid);
+    if (!res.ok) throw new Error('Worker HTTP ' + res.status);
+    var data = await res.json();
+    if (!data.ok) throw new Error(data.error || 'Worker error');
+    return { html: data.html, finalUrl: data.url };
+  } finally {
+    clearTimeout(tid);
+  }
+}
+
+/* ─── PARSERS ─────────────────────────────────────────────── */
+function extractMeta(html, prop) {
+  // match property="og:xxx" content="value" or content="value" property="og:xxx"
+  var r1 = new RegExp('property=["\']' + prop + '["\'][^>]*content=["\']([^"\']+)["\']', 'i');
+  var r2 = new RegExp('content=["\']([^"\']+)["\'][^>]*property=["\']' + prop + '["\']', 'i');
+  var m = html.match(r1) || html.match(r2);
+  return m ? m[1] : '';
+}
+
+function parseBranshes(html, code) {
+  var r = { title: '', images: [], price: '', detailUrl: '' };
+
+  // og: meta tags
+  var ogTitle = extractMeta(html, 'og:title');
+  var ogImg   = extractMeta(html, 'og:image');
+  if (ogTitle) r.title = ogTitle.replace(/\s*[|｜].*$/, '').trim();
+  if (ogImg)   r.images = [ogImg];
+
+  // Find /shop/g/gNNNN/ detail link
+  var linkPatterns = [
+    /href="(\/shop\/g\/g\d+\/?)"/ ,
+    /href='(\/shop\/g\/g\d+\/?)'/ ,
+    /"(https?:\/\/(?:www\.)?branshes\.com\/shop\/g\/g\d+\/?)"/,
+  ];
+  for (var i = 0; i < linkPatterns.length; i++) {
+    var lm = html.match(linkPatterns[i]);
+    if (lm) {
+      r.detailUrl = lm[1].startsWith('http') ? lm[1] : 'https://www.branshes.com' + lm[1];
+      break;
+    }
+  }
+
+  // __NEXT_DATA__ inline JSON
+  var ndStart = html.indexOf('id="__NEXT_DATA__"');
+  if (ndStart === -1) ndStart = html.indexOf("id='__NEXT_DATA__'");
+  if (ndStart !== -1) {
+    var ndOpen = html.indexOf('>', ndStart) + 1;
+    var ndClose = html.indexOf('</scr'+'ipt>', ndOpen);
+    if (ndOpen > 0 && ndClose > ndOpen) {
+      try {
+        var nd = JSON.parse(html.slice(ndOpen, ndClose));
+        var pp = nd && nd.props && nd.props.pageProps;
+        var items = (pp && (pp.searchResult && pp.searchResult.items || pp.items || pp.products || pp.goods)) || [];
+        if (items.length > 0) {
+          var f = items[0];
+          if (!r.title) r.title = f.goodsName || f.name || f.title || '';
+          if (!r.images.length) {
+            var img = f.imageUrl || f.image || f.imgUrl || f.thumbnail || '';
+            if (img) r.images = [img.startsWith('http') ? img : 'https://www.branshes.com' + img];
+          }
+          if (!r.detailUrl) {
+            var link = f.url || f.href || f.goodsUrl || '';
+            if (link) r.detailUrl = link.startsWith('http') ? link : 'https://www.branshes.com' + link;
+          }
+          r.price = f.price ? ('¥' + f.price) : (f.salePrice ? ('¥' + f.salePrice) : '');
+        }
+      } catch(e) {}
+    }
+  }
+
+  // Fallback: goodsName in any JSON
+  if (!r.title) {
+    var gm = html.match(/"goodsName"\s*:\s*"([^"]+)"/);
+    if (gm) r.title = gm[1];
+  }
+
+  // Collect extra branshes image URLs from the page
+  if (r.images.length < 2) {
+    var found = new Set(r.images);
+    var imgPat = /https?:\/\/[a-z0-9\-]+\.branshes\.com\/[^\s"'<>]*\.(?:jpg|jpeg|png|webp)/gi;
+    var m2;
+    while ((m2 = imgPat.exec(html)) !== null) {
+      var src = m2[0];
+      if (src.indexOf('logo') === -1 && src.indexOf('icon') === -1 && src.indexOf('banner') === -1) {
+        found.add(src);
+      }
+    }
+    r.images = Array.from(found).slice(0, 12);
+  }
+
+  return r;
+}
+
+function parseMarkeys(html, code) {
+  var r = { title: '', images: [], price: '', detailUrl: '' };
+
+  var ogTitle = extractMeta(html, 'og:title');
+  var ogImg   = extractMeta(html, 'og:image');
+  if (ogTitle) r.title = ogTitle.replace(/\s*[-\u2013|].*$/, '').trim();
+  if (ogImg) {
+    var src = ogImg.startsWith('//') ? 'https:' + ogImg : ogImg;
+    r.images = [src];
+  }
+
+  // JSON-LD blocks
+  var ldPat = /<script[^>]*type=['"]application\/ld\+json['"][^>]*>/gi;
+  var ldm;
+  while ((ldm = ldPat.exec(html)) !== null) {
+    var blockStart = ldm.index + ldm[0].length;
+    var blockEnd = html.indexOf('</scr'+'ipt>', blockStart);
+    if (blockEnd === -1) continue;
+    try {
+      var d = JSON.parse(html.slice(blockStart, blockEnd));
+      var items2 = Array.isArray(d) ? d : [d];
+      for (var j = 0; j < items2.length; j++) {
+        var item = items2[j];
+        if (item['@type'] === 'Product' && !r.title) {
+          r.title = item.name || '';
+          if (item.image) r.images = Array.isArray(item.image) ? item.image : [item.image];
+          if (item.offers && item.offers.price) r.price = '¥' + item.offers.price;
+        }
+      }
+    } catch(e) {}
+  }
+
+  // First /products/ link
+  var pl = html.match(/href="(\/products\/[^"?#]+)"/);
+  if (!pl) pl = html.match(/href='(\/products\/[^'?#]+)'/);
+  if (pl) r.detailUrl = 'https://markeys-online.jp' + pl[1];
+
+  // Shopify CDN images
+  if (r.images.length < 2) {
+    var imgSet = new Set(r.images);
+    var shopPat = /https:\/\/cdn\.shopify[^\s"'<>]*\.(?:jpg|jpeg|png|webp)[^\s"'<>]*/gi;
+    var sm;
+    while ((sm = shopPat.exec(html)) !== null) {
+      var s = sm[0].split('?')[0].replace(/(_\d+x\d*|_\d*x\d+)(\.\w+)$/, '$2');
+      if (s.indexOf('logo') === -1 && s.indexOf('icon') === -1) imgSet.add(s);
+    }
+    r.images = Array.from(imgSet).slice(0, 12);
+  }
+
+  return r;
+}
+
+/* ─── STATE ───────────────────────────────────────────────── */
+var state = { branshes: [], markeys: [] };
+
+function load() {
+  try { var s = localStorage.getItem('plv5'); if (s) state = JSON.parse(s); } catch(e) {}
+  var wInput = document.getElementById('worker-url');
+  if (wInput && workerUrl) wInput.value = workerUrl;
+  try {
+    if (location.hash.length > 1) {
+      var d = JSON.parse(decodeURIComponent(atob(location.hash.slice(1))));
+      if (d.branshes !== undefined || d.markeys !== undefined) {
+        state = d; save(); history.replaceState(null, '', location.pathname);
+        toast('已加载共享列表 ✓');
+      }
+    }
+  } catch(e) {}
+}
+
+function save() {
+  localStorage.setItem('plv5', JSON.stringify(state));
+}
+
+/* ─── TABS ────────────────────────────────────────────────── */
+function switchTab(tab) {
+  document.querySelectorAll('.tab').forEach(function(el){ el.classList.remove('active'); });
+  document.querySelectorAll('.panel').forEach(function(el){ el.classList.remove('active'); });
+  document.getElementById('tab-' + tab).classList.add('active');
+  document.getElementById('panel-' + tab).classList.add('active');
+  render(tab);
+}
+function updateCounts() {
+  ['branshes','markeys'].forEach(function(s){
+    document.getElementById('cnt-' + s).textContent = state[s].length;
+  });
+}
+
+/* ─── ITEMS ───────────────────────────────────────────────── */
+function addItem(site) {
+  var inp = document.getElementById('in-' + site);
+  var raw = inp.value.trim();
+  if (!raw) { inp.focus(); return; }
+  var codes = raw.split(/[,\s\u3001\uff0c]+/).map(function(s){ return s.trim().toUpperCase(); }).filter(Boolean);
+  var added = 0;
+  codes.forEach(function(code){
+    if (state[site].find(function(i){ return i.code === code; })) return;
+    state[site].unshift({ code: code, title: '', images: [], price: '', status: 'pending', detailUrl: '' });
+    added++;
+  });
+  if (!added) { toast('货号已全部存在'); return; }
+  save(); inp.value = '';
+  render(site); updateCounts();
+  if (added > 1) toast('已添加 ' + added + ' 个货号');
+}
+
+function delItem(site, code) {
+  state[site] = state[site].filter(function(i){ return i.code !== code; });
+  save(); render(site); updateCounts();
+}
+
+function clearAll(site) {
+  if (!state[site].length) return;
+  if (!confirm('确定清空全部？')) return;
+  state[site] = []; save(); render(site); updateCounts();
+}
+
+async function queryAll(site) {
+  var pending = state[site].filter(function(i){ return i.status === 'pending' || i.status === 'error'; });
+  if (!pending.length) { toast('没有待查询的商品'); return; }
+  for (var k = 0; k < pending.length; k++) await fetchItem(site, pending[k].code);
+}
+
+async function fetchItem(site, code) {
+  var item = state[site].find(function(i){ return i.code === code; });
+  if (!item) return;
+  item.status = 'loading'; save(); render(site);
+
+  try {
+    var cfg = SITES[site];
+
+    if (site === 'branshes') {
+      var sr = await fetchViaWorker(cfg.searchUrl(code));
+      var searchResult = parseBranshes(sr.html, code);
+
+      if (searchResult.detailUrl) {
+        item.detailUrl = searchResult.detailUrl;
+        try {
+          var dr = await fetchViaWorker(searchResult.detailUrl);
+          var detail = parseBranshes(dr.html, code);
+          item.title  = detail.title  || searchResult.title  || '';
+          item.images = detail.images.length ? detail.images : searchResult.images;
+          item.price  = detail.price  || searchResult.price  || '';
+        } catch(e2) {
+          item.title  = searchResult.title  || '';
+          item.images = searchResult.images || [];
+          item.price  = searchResult.price  || '';
+        }
+      } else {
+        item.title    = searchResult.title  || '';
+        item.images   = searchResult.images || [];
+        item.price    = searchResult.price  || '';
+        item.detailUrl = cfg.searchUrl(code);
+      }
+    } else {
+      var mr = await fetchViaWorker(cfg.searchUrl(code));
+      var result = parseMarkeys(mr.html, code);
+      item.title    = result.title    || '';
+      item.images   = result.images   || [];
+      item.price    = result.price    || '';
+      item.detailUrl = result.detailUrl || cfg.fallbackUrl(code);
+    }
+
+    item.status = (item.title || item.images.length) ? 'done' : 'notfound';
+
+  } catch(e) {
+    item.status = 'error';
+    item.errMsg = e.message;
+    toast('查询失败: ' + e.message.slice(0, 80));
+  }
+  save(); render(site);
+}
+
+/* ─── RENDER ──────────────────────────────────────────────── */
+function render(site) {
+  var grid = document.getElementById('grid-' + site);
+  if (!state[site].length) {
+    grid.innerHTML = '<div class="empty"><div class="ico">\uD83D\uDED2</div><p>\u8F93\u5165\u8D27\u53F7\u5E76\u70B9\u51FB\u300C\u6DFB\u52A0\u5546\u54C1\u300D<br>\u7136\u540E\u70B9\u51FB\u300C\u67E5\u8BE2\u300D\u83B7\u53D6\u5546\u54C1\u8BE6\u60C5</p></div>';
+    return;
+  }
+  grid.innerHTML = state[site].map(function(it){ return card(site, it); }).join('');
+}
+
+function card(site, it) {
+  var s = SITES[site];
+  var c = s.color, bg = s.colorBg;
+
+  if (it.status === 'loading') {
+    return '<div class="card-loading"><div class="spinner" style="--spin-c:' + c + '"></div><span>\u6B63\u5728\u67E5\u8BE2 <strong>' + esc(it.code) + '</strong>\u2026</span></div>';
+  }
+
+  var hasImg = it.images && it.images.length > 0;
+  var thumb = hasImg
+    ? '<img class="item-thumb" src="' + esc(it.images[0]) + '" alt="" onclick="openLb(\'' + esc(it.images[0]) + '\')" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\'">'
+    : '';
+  var ph = '<div class="item-thumb-ph" ' + (hasImg ? 'style="display:none"' : '') + '>\uD83D\uDCE6</div>';
+  var hasMore = hasImg && it.images.length > 1;
+  var moreHtml = hasMore ? it.images.slice(1).map(function(u){
+    return '<img src="' + esc(u) + '" alt="" onclick="openLb(\'' + esc(u) + '\')" onerror="this.style.display=\'none\'">';
+  }).join('') : '';
+
+  var statusHtml = '';
+  if (it.status === 'error')      statusHtml = '<div class="item-status" style="color:var(--danger)" title="' + esc(it.errMsg||'') + '">\u26A0 \u67E5\u8BE2\u5931\u8D25\uFF0C\u53EF\u91CD\u8BD5</div>';
+  else if (it.status === 'notfound') statusHtml = '<div class="item-status" style="color:var(--text-hint)">\u672A\u627E\u5230\u5546\u54C1\u4FE1\u606F</div>';
+  else if (it.status === 'pending')  statusHtml = '<div class="item-status" style="color:var(--text-hint)">\u5F85\u67E5\u8BE2</div>';
+
+  var needsQuery = ['pending','error','notfound'].indexOf(it.status) !== -1;
+  var retryBtn = needsQuery
+    ? '<button class="icon-btn icon-btn-retry" title="\u67E5\u8BE2" onclick="fetchItem(\'' + site + '\',\'' + esc(it.code) + '\')">' +
+      '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 102.13-9.36L1 10"/></svg>' +
+      '</button>'
+    : '';
+
+  var openUrl = esc(it.detailUrl || s.fallbackUrl(it.code));
+  var expandId = 'exbtn-' + site + '-' + esc(it.code);
+  var imgsId   = 'imgs-'  + site + '-' + esc(it.code);
+
+  return '<div class="item-card">' +
+    '<div class="item-main">' +
+      thumb + ph +
+      '<div class="item-info">' +
+        '<div class="item-title">' + (it.title ? esc(it.title) : '<span style="color:var(--text-hint)">' + esc(it.code) + '</span>') + '</div>' +
+        '<button class="item-code" style="background:' + bg + ';color:' + c + '" onclick="copyCode(\'' + esc(it.code) + '\')" title="\u70B9\u51FB\u590D\u5236">' +
+          esc(it.code) +
+          '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>' +
+        '</button>' +
+        (it.price ? '<div class="item-price">' + esc(it.price) + '</div>' : '') +
+        statusHtml +
+      '</div>' +
+      '<div class="item-actions">' +
+        '<button class="icon-btn" style="background:' + c + ';color:white;border-radius:var(--radius-sm)" title="\u5728\u7F51\u7AD9\u67E5\u770B" onclick="window.open(\'' + openUrl + '\',\'_blank\')">' +
+          '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>' +
+        '</button>' +
+        retryBtn +
+        '<button class="icon-btn icon-btn-del" title="\u5220\u9664" onclick="delItem(\'' + site + '\',\'' + esc(it.code) + '\')">' +
+          '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/></svg>' +
+        '</button>' +
+      '</div>' +
+    '</div>' +
+    (hasMore
+      ? '<div class="item-expand">' +
+          '<button class="expand-btn" id="' + expandId + '" onclick="toggleExpand(\'' + site + '\',\'' + esc(it.code) + '\')">' +
+            '<span>\u5C55\u5F00\u67E5\u770B\uFF08\u5171 ' + it.images.length + ' \u5F20\u56FE\uFF09</span>' +
+            '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>' +
+          '</button>' +
+          '<div class="item-images" id="' + imgsId + '">' + moreHtml + '</div>' +
+        '</div>'
+      : '') +
+  '</div>';
+}
+
+function toggleExpand(site, code) {
+  var imgs = document.getElementById('imgs-' + site + '-' + code);
+  var btn  = document.getElementById('exbtn-' + site + '-' + code);
+  if (!imgs || !btn) return;
+  var open = imgs.classList.toggle('open');
+  btn.classList.toggle('open', open);
+  var n = (state[site].find(function(i){ return i.code === code; }) || {images:[]}).images.length || 1;
+  btn.querySelector('span').textContent = open ? '\u6536\u8D77\u56FE\u7247' : '\u5C55\u5F00\u67E5\u770B\uFF08\u5171 ' + n + ' \u5F20\u56FE\uFF09';
+}
+
+function openLb(url) { document.getElementById('lb-img').src = url; document.getElementById('lightbox').classList.add('open'); }
+function closeLb()   { document.getElementById('lightbox').classList.remove('open'); }
+document.addEventListener('keydown', function(e){ if (e.key === 'Escape') closeLb(); });
+
+function shareList() {
+  try {
+    var enc = btoa(encodeURIComponent(JSON.stringify(state)));
+    navigator.clipboard.writeText(location.origin + location.pathname + '#' + enc)
+      .then(function(){ toast('\u5206\u4EAB\u94FE\u63A5\u5DF2\u590D\u5236 \u2713'); });
+  } catch(e) { toast('\u751F\u6210\u94FE\u63A5\u5931\u8D25'); }
+}
+
+function copyCode(code) { navigator.clipboard.writeText(code).then(function(){ toast('\u5DF2\u590D\u5236\uFF1A' + code); }); }
+function toast(msg) {
+  var el = document.getElementById('toast');
+  el.textContent = msg; el.classList.add('show');
+  clearTimeout(el._t); el._t = setTimeout(function(){ el.classList.remove('show'); }, 2500);
+}
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+load();
+switchTab('branshes');
+updateCounts();
+if (workerUrl) checkWorker();
+
+</script></script>
+</body>
+</html>
